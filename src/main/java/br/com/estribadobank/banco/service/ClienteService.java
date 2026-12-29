@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -56,42 +57,23 @@ public class ClienteService {
     }
 
     public void atualizarCliente(UUID id, Cliente cliente) {
-<<<<<<< HEAD
         Optional<Cliente> clienteExistenteOptional = clienteRepository.findById(id);
-
         if (clienteExistenteOptional.isPresent()) {
             Cliente clienteExistente = clienteExistenteOptional.get();
 
-            if (cliente.isLogado()) {
-                // Copiar os atributos do cliente para o cliente existente
+            if (clienteExistente.isLogado()) {
                 clienteExistente.setTelefone(cliente.getTelefone());
                 clienteExistente.setEndereco(cliente.getEndereco());
                 clienteExistente.setRendaMensal(cliente.getRendaMensal());
                 clienteExistente.setEmail(cliente.getEmail());
                 clienteExistente.setSenha(cliente.getSenha());
 
-                // Verificar condição de renda para ofertar upgrade
                 if (cliente.getRendaMensal().compareTo(new BigDecimal("2118.00")) >= 0) {
                     ofertarUpgradeDaConta(clienteExistente);
                 }
 
 
                 clienteRepository.save(clienteExistente);
-=======
-        if (clienteRepository.findById(id).isPresent()) {
-            Cliente clienteAtualizado = clienteRepository.findById(id).get();
-            if (clienteAtualizado.isLogado()) {
-                clienteAtualizado.setTelefone(cliente.getTelefone());
-                clienteAtualizado.setEndereco(cliente.getEndereco());
-                clienteAtualizado.setRendaMensal(cliente.getRendaMensal());
-                clienteAtualizado.setEmail(cliente.getEmail());
-                clienteAtualizado.setSenha(cliente.getSenha());
-                if (clienteAtualizado.getRendaMensal().compareTo(new BigDecimal("2118.00")) >= 0){
-                    ofertarUpgradeDaConta(clienteAtualizado);
-                    clienteRepository.save(clienteAtualizado);
-                }
-                clienteRepository.save(clienteAtualizado);
->>>>>>> 1ca7db0192e7c303ccf87e5c8a721631fea2a3b7
             } else {
                 throw new ClienteException.ClienteNaoEstaLogado();
             }
@@ -100,8 +82,6 @@ public class ClienteService {
         }
     }
 
-<<<<<<< HEAD
-=======
     public void mudarSenha(Cliente cliente, String senha) {
         if (clienteRepository.findById(cliente.getId()).isPresent()) {
             cliente.setSenha(senha);
@@ -110,7 +90,6 @@ public class ClienteService {
             throw new ClienteException.ClienteNaoCadastradoException();
         }
     }
->>>>>>> 1ca7db0192e7c303ccf87e5c8a721631fea2a3b7
 
     public void ofertarUpgradeDaConta(Cliente cliente){
         System.out.println("Upgrade de conta disponivel, redirecionar cliente para caso o mesmo queira /upgrade-de-conta");
