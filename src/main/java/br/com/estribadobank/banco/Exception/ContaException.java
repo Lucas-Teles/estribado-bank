@@ -30,4 +30,22 @@ public class ContaException extends RuntimeException {
         }
     }
 
+    public static class ValorInvalidoException extends ContaException{
+        public ValorInvalidoException(){
+            super("O valor da operação deve ser maior que zero");
+        }
+    }
+
+    public static class TransferenciaParaMesmaContaException extends ContaException{
+        public TransferenciaParaMesmaContaException(){
+            super("Não é permitido transferir para a mesma conta");
+        }
+    }
+
+    public static class ChavePixJaCadastradaException extends ContaException{
+        public ChavePixJaCadastradaException(){
+            super("Chave pix já cadastrada em outra conta");
+        }
+    }
+
 }

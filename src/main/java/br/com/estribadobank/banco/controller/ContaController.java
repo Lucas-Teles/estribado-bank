@@ -80,6 +80,8 @@ public class ContaController {
             BigDecimal quantia = new BigDecimal(depositoBody.get("quantia"));
             contaService.depositar(idConta, quantia);
             return ResponseEntity.ok(contaRepository.findById(idConta));
+        } catch (ContaException.ValorInvalidoException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
         } catch (ClienteException.ClienteNaoEstaLogado e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
         } catch (ContaException.ContaNaoExisteException e) {
@@ -93,6 +95,8 @@ public class ContaController {
             BigDecimal quantia = new BigDecimal(saqueBody.get("quantia"));
             contaService.realizarSaque(idConta, quantia);
             return ResponseEntity.ok(contaRepository.findById(idConta));
+        } catch (ContaException.ValorInvalidoException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
         } catch (ClienteException.ClienteNaoEstaLogado e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
         } catch (ContaException.ContaNaoExisteException e) {
@@ -108,10 +112,14 @@ public class ContaController {
             BigDecimal quantia = new BigDecimal(pagamentoBody.get("quantia"));
             contaService.realizarPagamento(idConta, quantia);
             return ResponseEntity.ok(contaRepository.findById(idConta));
+        } catch (ContaException.ValorInvalidoException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
         } catch (ClienteException.ClienteNaoEstaLogado e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
         } catch (ContaException.ContaNaoExisteException e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (ContaException.SemLimiteException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.FORBIDDEN);
         }
     }
 
@@ -122,7 +130,9 @@ public class ContaController {
             BigDecimal quantia = new BigDecimal(transferenciaBody.get("quantia"));
             contaService.realizarTransferencia(idContaOrigem, idContaDestino, quantia);
             return ResponseEntity.ok(contaRepository.findById(idContaOrigem));
-        } catch (ClienteException.ClienteNaoCadastradoException e) {
+        } catch (ContaException.ValorInvalidoException | ContaException.TransferenciaParaMesmaContaException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (ClienteException.ClienteNaoEstaLogado e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
         } catch (ContaException.ContaNaoExisteException e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
@@ -138,6 +148,8 @@ public class ContaController {
             BigDecimal quantia = new BigDecimal(pixBody.get("quantia"));
             contaService.transferenciaViaPix(idConta, chavePix, quantia);
             return ResponseEntity.ok(contaRepository.findById(idConta));
+        } catch (ContaException.ValorInvalidoException | ContaException.TransferenciaParaMesmaContaException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
         } catch (ClienteException.ClienteNaoEstaLogado e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
         } catch (ContaException.ContaNaoExisteException e) {
@@ -153,7 +165,9 @@ public class ContaController {
             String chavePix = chavePixBody.get("chavePix");
             contaService.cadastrarChavePix(idConta, chavePix);
             return ResponseEntity.status(HttpStatus.CREATED).body(contaRepository.findById(idConta));
-        } catch (ClienteException.ClienteNaoEstaLogado e) {
+        } catch (ContaException.ChavePixInvalidaException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (ClienteException.ClienteNaoEstaLogado | ContaException.ChavePixJaCadastradaException e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.CONFLICT);
         } catch (ContaException.ContaNaoExisteException e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);

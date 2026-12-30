@@ -16,6 +16,8 @@ import java.util.UUID;
 
 @Service
 public class ClienteService {
+    public static final BigDecimal RENDA_MINIMA_CONTA_CORRENTE = new BigDecimal("2118.00");
+
     private final ContaRepository contaRepository;
     private final ClienteRepository clienteRepository;
 
@@ -24,27 +26,32 @@ public class ClienteService {
         this.clienteRepository = clienteRepository;
     }
 
-    public Cliente cadastrarCliente(Cliente cliente){
-        boolean clienteEstaCadastrado = clienteRepository.existsByNomeAndCpf(cliente.getNome(), cliente.getCpf());
-        if (clienteEstaCadastrado){
+    @Transactional
+    public Cliente cadastrarCliente(Cliente cliente) {
+        if (clienteRepository.existsByCpf(cliente.getCpf())) {
             throw new ClienteException.ClienteJaExisteException();
         }
-        return clienteRepository.save(cliente);
+        Cliente clienteSalvo = clienteRepository.save(cliente);
+        contaRepository.save(selecionarConta(clienteSalvo));
+        return clienteSalvo;
     }
 
-    public Conta selecionarConta(Cliente cliente){
-        if (cliente.getRendaMensal().compareTo(new BigDecimal("2118.00")) >= 0){
+    public Conta selecionarConta(Cliente cliente) {
+        if (cliente.getRendaMensal().compareTo(RENDA_MINIMA_CONTA_CORRENTE) > 0) {
             return new ContaCorrente(cliente);
         }
         return new ContaPagamento(cliente);
     }
 
-    public void removerConta(Cliente cliente){
+    public void removerConta(Cliente cliente) {
         Conta conta = contaRepository.findByCliente(cliente);
-        contaRepository.delete(conta);
+        if (conta != null) {
+            contaRepository.delete(conta);
+        }
     }
 
-    public void removerCliente(UUID clienteId){
+    @Transactional
+    public void removerCliente(UUID clienteId) {
         Cliente cliente = clienteRepository.findById(clienteId)
                 .orElseThrow(ClienteException.ClienteNaoCadastradoException::new);
 
@@ -56,6 +63,7 @@ public class ClienteService {
         clienteRepository.delete(cliente);
     }
 
+    @Transactional
     public void atualizarCliente(UUID id, Cliente cliente) {
         Optional<Cliente> clienteExistenteOptional = clienteRepository.findById(id);
         if (clienteExistenteOptional.isPresent()) {
@@ -68,10 +76,9 @@ public class ClienteService {
                 clienteExistente.setEmail(cliente.getEmail());
                 clienteExistente.setSenha(cliente.getSenha());
 
-                if (cliente.getRendaMensal().compareTo(new BigDecimal("2118.00")) >= 0) {
+                if (cliente.getRendaMensal().compareTo(RENDA_MINIMA_CONTA_CORRENTE) > 0) {
                     ofertarUpgradeDaConta(clienteExistente);
                 }
-
 
                 clienteRepository.save(clienteExistente);
             } else {
@@ -82,8 +89,9 @@ public class ClienteService {
         }
     }
 
+    @Transactional
     public void mudarSenha(Cliente cliente, String senha) {
-        if (clienteRepository.findById(cliente.getId()).isPresent()) {
+        if (cliente != null && clienteRepository.findById(cliente.getId()).isPresent()) {
             cliente.setSenha(senha);
             clienteRepository.save(cliente);
         } else {
@@ -91,12 +99,12 @@ public class ClienteService {
         }
     }
 
-    public void ofertarUpgradeDaConta(Cliente cliente){
+    public void ofertarUpgradeDaConta(Cliente cliente) {
         System.out.println("Upgrade de conta disponivel, redirecionar cliente para caso o mesmo queira /upgrade-de-conta");
     }
 
     @Transactional
-    public void upgradeDaConta(UUID id){
+    public void upgradeDaConta(UUID id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(ClienteException.ClienteNaoCadastradoException::new);
 
@@ -104,7 +112,7 @@ public class ClienteService {
             throw new ClienteException.ClienteNaoEstaLogado();
         }
 
-        if (cliente.getRendaMensal().compareTo(new BigDecimal("2118.00")) < 0) {
+        if (cliente.getRendaMensal().compareTo(RENDA_MINIMA_CONTA_CORRENTE) <= 0) {
             throw new ClienteException.RendaMinimaException();
         }
 
@@ -127,8 +135,9 @@ public class ClienteService {
         }
     }
 
-    public void deslogarCliente(Cliente cliente){
-        if (clienteRepository.findById(cliente.getId()).isPresent()){
+    @Transactional
+    public void deslogarCliente(Cliente cliente) {
+        if (clienteRepository.findById(cliente.getId()).isPresent()) {
             cliente.setLogado(false);
             clienteRepository.save(cliente);
         } else {

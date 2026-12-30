@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.UUID;
 
 public interface ClienteRepository extends JpaRepository<Cliente, UUID> {
+    boolean existsByCpf(String cpf);
     boolean existsByNomeAndCpf(String nome, String cpf);
     Cliente findClienteByCpfAndSenha(String cpf, String senha);
 

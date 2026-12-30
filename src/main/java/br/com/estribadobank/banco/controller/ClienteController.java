@@ -3,7 +3,6 @@ package br.com.estribadobank.banco.controller;
 import br.com.estribadobank.banco.Exception.ClienteException;
 import br.com.estribadobank.banco.model.entity.Cliente;
 import br.com.estribadobank.banco.repository.ClienteRepository;
-import br.com.estribadobank.banco.repository.ContaRepository;
 import br.com.estribadobank.banco.service.ClienteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,19 +18,16 @@ public class ClienteController {
 
     private final ClienteService clienteService;
     private final ClienteRepository clienteRepository;
-    private final ContaRepository contaRepository;
 
-    public ClienteController(ClienteService clienteService, ClienteRepository clienteRepository, ContaRepository contaRepository) {
+    public ClienteController(ClienteService clienteService, ClienteRepository clienteRepository) {
         this.clienteService = clienteService;
         this.clienteRepository = clienteRepository;
-        this.contaRepository = contaRepository;
     }
 
     @PostMapping("/cadastrar")
     public ResponseEntity<Object> cadastrarCliente(@RequestBody Cliente cliente) {
         try {
             Cliente clienteCadastrado = clienteService.cadastrarCliente(cliente);
-            contaRepository.save(clienteService.selecionarConta(cliente));
             return ResponseEntity.status(HttpStatus.CREATED).body(clienteCadastrado);
         } catch (ClienteException.ClienteJaExisteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
