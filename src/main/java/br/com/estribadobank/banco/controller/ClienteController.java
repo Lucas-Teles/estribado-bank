@@ -3,7 +3,6 @@ package br.com.estribadobank.banco.controller;
 import br.com.estribadobank.banco.Exception.ClienteException;
 import br.com.estribadobank.banco.model.entity.Cliente;
 import br.com.estribadobank.banco.repository.ClienteRepository;
-import br.com.estribadobank.banco.repository.ContaRepository;
 import br.com.estribadobank.banco.service.ClienteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,19 +18,16 @@ public class ClienteController {
 
     private final ClienteService clienteService;
     private final ClienteRepository clienteRepository;
-    private final ContaRepository contaRepository;
 
-    public ClienteController(ClienteService clienteService, ClienteRepository clienteRepository, ContaRepository contaRepository) {
+    public ClienteController(ClienteService clienteService, ClienteRepository clienteRepository) {
         this.clienteService = clienteService;
         this.clienteRepository = clienteRepository;
-        this.contaRepository = contaRepository;
     }
 
     @PostMapping("/cadastrar")
     public ResponseEntity<Object> cadastrarCliente(@RequestBody Cliente cliente) {
         try {
             Cliente clienteCadastrado = clienteService.cadastrarCliente(cliente);
-            contaRepository.save(clienteService.selecionarConta(cliente));
             return ResponseEntity.status(HttpStatus.CREATED).body(clienteCadastrado);
         } catch (ClienteException.ClienteJaExisteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
@@ -59,11 +55,10 @@ public class ClienteController {
     }
 
     @PostMapping("/logout")
-<<<<<<< HEAD
-    public ResponseEntity<Object> logoutCliente(@RequestBody Map<String, String> loginBody) {
+    public ResponseEntity<Object> logoutCliente(@RequestBody Map<String, String> logoutBody) {
         try {
-            String cpf = loginBody.get("cpf");
-            String senha = loginBody.get("senha");
+            String cpf = logoutBody.get("cpf");
+            String senha = logoutBody.get("senha");
             if (cpf == null || senha == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("CPF e senha são obrigatórios");
             }
@@ -76,18 +71,6 @@ public class ClienteController {
             }
             clienteService.deslogarCliente(cliente);
             return ResponseEntity.ok("Cliente deslogado com sucesso");
-=======
-    public ResponseEntity<Object> logoutCliente(@RequestBody Map<String, String> logoutBody) {
-        try {
-            Cliente cliente = clienteRepository.findClienteByCpfAndSenha(logoutBody.get("cpf"), logoutBody.get("senha"));
-            if (cliente != null){
-                clienteService.deslogarCliente(cliente);
-                clienteRepository.save(cliente);
-                return ResponseEntity.ok("Cliente deslogado com sucesso");
-            } else {
-                throw new ClienteException.LoginIncorretoException();
-            }
->>>>>>> 1ca7db0192e7c303ccf87e5c8a721631fea2a3b7
         } catch (ClienteException.ClienteNaoCadastradoException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
@@ -111,6 +94,9 @@ public class ClienteController {
     public ResponseEntity<Object> mudarSenha(@RequestBody Map<String, String> novaSenhaBody){
         try {
             Cliente cliente = clienteRepository.findClienteByCpfAndEmail(novaSenhaBody.get("cpf"), novaSenhaBody.get("email"));
+            if (cliente == null) {
+                throw new ClienteException.ClienteNaoCadastradoException();
+            }
             clienteService.mudarSenha(cliente, novaSenhaBody.get("senha"));
             return ResponseEntity.ok().build();
         } catch (ClienteException.ClienteNaoCadastradoException e){
